@@ -1,0 +1,98 @@
+# =============================================================================
+# Configuration de base (commune à tous les profils)
+# Les valeurs sensibles sont injectées via variables d'environnement
+# =============================================================================
+
+spring:
+  application:
+    name: btp-facture-backend
+
+  # Le profil actif est défini par la variable d'environnement
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # Désactive open-in-view (anti-pattern avec JPA)
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  # Sérialisation JSON
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+  # OAuth2 Google
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
+            scope:
+              - email
+              - profile
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+
+# =============================================================================
+# Propriétés custom de l'application
+# =============================================================================
+app:
+  jwt:
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:keys/private.pem}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:keys/public.pem}
+    # Durée du token d'accès en secondes (défaut : 15 min)
+    access-token-expiration: ${JWT_ACCESS_EXPIRATION:900}
+    # Durée du refresh token en secondes (défaut : 7 jours)
+    refresh-token-expiration: ${JWT_REFRESH_EXPIRATION:604800}
+    issuer: ${JWT_ISSUER:btp-facture}
+
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+  cookie:
+    # true en production (HTTPS), false en dev local
+    secure: ${COOKIE_SECURE:false}
+    # Strict en production, Lax en dev (permet les redirects OAuth2)
+    same-site: ${COOKIE_SAME_SITE:Lax}
+    domain: ${COOKIE_DOMAIN:}
+
+  oauth2:
+    success-redirect-url: ${OAUTH2_SUCCESS_REDIRECT:http://localhost:5173/auth/success}
+    failure-redirect-url: ${OAUTH2_FAILURE_REDIRECT:http://localhost:5173/auth/error}
+
+# =============================================================================
+# Spring Boot Actuator
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# =============================================================================
+# SpringDoc / Swagger UI
+# =============================================================================
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+  info:
+    title: BTP Facture API
+    version: 1.0.0
+    description: >
+      API REST pour la gestion de devis et factures destinée aux professionnels du BTP.
+      Architecture SaaS multi-tenant avec authentification JWT (cookies HttpOnly).

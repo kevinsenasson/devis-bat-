@@ -1,0 +1,54 @@
+# =============================================================================
+# Profil TEST - H2 en mémoire pour les tests unitaires et d'intégration
+# =============================================================================
+spring:
+  datasource:
+    url: jdbc:h2:mem:btpfacture_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  h2:
+    console:
+      enabled: false
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client-id
+            client-secret: test-client-secret
+
+app:
+  jwt:
+    # Clés de test générées au démarrage via JwtTestConfig
+    private-key-path: keys/test-private.pem
+    public-key-path: keys/test-public.pem
+    access-token-expiration-ms: 60000
+    refresh-token-expiration-ms: 120000
+    issuer: btp-facture-test
+  cookie:
+    secure: false
+    same-site: Lax
+    domain:
+  cors:
+    allowed-origins: http://localhost:5173
+  oauth2:
+    success-redirect-url: http://localhost:5173/auth/success
+    failure-redirect-url: http://localhost:5173/auth/error
+
+logging:
+  level:
+    com.btpfacture: WARN
+    org.springframework.security: WARN

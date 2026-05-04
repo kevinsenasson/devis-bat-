@@ -1,0 +1,70 @@
+version: "3.9"
+
+services:
+  # ─────────────────────────────────────────
+  # Base de données PostgreSQL
+  # ─────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: btpfacture-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-btpfacture}
+      POSTGRES_USER: ${DB_USERNAME:-btpfacture}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-btpfacture_secret}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USERNAME:-btpfacture} -d ${DB_NAME:-btpfacture}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - btpfacture-network
+
+  # ─────────────────────────────────────────
+  # Application Spring Boot
+  # ─────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: btpfacture-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: db
+      DB_PORT: 5432
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      # Montage des clés RSA (ne pas les inclure dans l'image Docker)
+      - ./keys:/app/keys:ro
+    networks:
+      - btpfacture-network
+    healthcheck:
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  btpfacture-network:
+    driver: bridge
